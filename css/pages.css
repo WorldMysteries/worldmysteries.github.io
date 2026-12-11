@@ -1620,6 +1620,7 @@ select.field {
   .top__inner {
     flex-wrap: wrap;
     row-gap: 0;
+    column-gap: 12px;
     padding-top: 10px;
     padding-bottom: 10px;
   }
@@ -1687,8 +1688,36 @@ select.field {
   text-decoration-color: var(--accent);
 }
 
+/* Мобильная версия: переключатель языков отдельной строкой под логотипом */
 @media (max-width: 759px) {
   .top__lang {
-    display: none;
+    display: flex;
+    flex-basis: 100%;
+    order: 2;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 6px 0 0;
+  }
+
+  .top__lang a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    font-size: 0.78rem;
+  }
+
+  .top__lang a[aria-current='page'] {
+    color: var(--bg);
+    background: var(--text);
+    border-color: var(--text);
+    text-decoration: none;
+  }
+
+  .top__nav {
+    margin-top: 4px;
   }
 }

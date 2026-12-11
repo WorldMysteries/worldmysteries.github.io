@@ -3,7 +3,7 @@
    Данные лежат в js/data.js, значки — в js/glyphs.js.
    ========================================================================== */
 
-import { CATEGORIES, ITEMS } from './data.js';
+import { CATEGORIES as FALLBACK_CATEGORIES, ITEMS as FALLBACK_ITEMS } from './data.js';
 import { glyphSvg } from './glyphs.js';
 
 /* ------------------------------ Помощники -------------------------------- */
@@ -17,15 +17,40 @@ const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ESCAPES[c
 /** Приводит строку к виду для поиска: нижний регистр, «ё» = «е». */
 const norm = (value) => String(value ?? '').toLowerCase().replace(/ё/g, 'е').trim();
 
-/** Русское склонение: plural(3, ['материал', 'материала', 'материалов']) */
-const plural = (n, [one, few, many]) => {
-  const mod100 = Math.abs(n) % 100;
-  const mod10 = mod100 % 10;
-  if (mod100 > 10 && mod100 < 20) return many;
-  if (mod10 === 1) return one;
-  if (mod10 > 1 && mod10 < 5) return few;
-  return many;
+/* ------------------------ Данные страницы (window.UA) --------------------- */
+/* index.html (и его переводы DE/FR/ES/RU) встраивает свой каталог, словарь и
+   язык в window.UA. Если его нет — работаем по js/data.js (русская версия). */
+
+const UA = window.UA || null;
+const LOCALE = UA?.locale || 'ru';
+const CATEGORIES = UA?.categories || FALLBACK_CATEGORIES;
+const ITEMS = UA?.items || FALLBACK_ITEMS;
+const DICT = UA?.dict || {};
+
+const RU_FALLBACK = {
+  cardOpen: 'Открыть сайт',
+  chipAll: 'Все',
+  chipSoon: 'Раздел готовится',
+  chipSoonShort: 'скоро',
+  countFound: 'Найдено {n} из {total}',
+  emptyQuery: 'По запросу «{q}»{where} ничего не нашлось. Попробуйте другое слово — название, год или место.',
+  emptyCategory: 'В этом разделе пока пусто.',
+  inSection: ' в разделе «{label}»',
+  themeToLight: 'Включить светлую тему',
+  themeToDark: 'Включить тёмную тему',
+  fallbackLabel: 'Без раздела',
+  fallbackShort: 'Разное',
+  itemWords: { one: 'материал', few: 'материала', many: 'материалов', other: 'материалов' },
+  statSectionsLabel: { one: 'раздел', few: 'раздела', many: 'разделов', other: 'разделов' },
 };
+
+const t = (key) => DICT[key] ?? RU_FALLBACK[key] ?? '';
+const fmt = (template, vars) => String(template).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+
+const pluralRules = new Intl.PluralRules(LOCALE);
+/** Склонение по правилам языка страницы: words = { one, few, many, other }. */
+const plural = (n, words) =>
+  typeof words === 'string' ? words : words[pluralRules.select(n)] ?? words.other ?? words.many ?? '';
 
 const store = {
   get(key) {
@@ -48,7 +73,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ------------------------------- Данные ---------------------------------- */
 
-const FALLBACK_CATEGORY = { id: 'other', label: 'Без раздела', short: 'Разное', color: '#b9b9b9' };
+const FALLBACK_CATEGORY = { id: 'other', label: t('fallbackLabel'), short: t('fallbackShort'), color: '#b9b9b9' };
 const categoryById = new Map(CATEGORIES.map((category) => [category.id, category]));
 
 const items = ITEMS.map((item, index) => {
@@ -75,7 +100,7 @@ const SORTS = {
   new: (a, b) => b.no - a.no,
   old: byYear,
   recent: (a, b) => (b.year ?? -Infinity) - (a.year ?? -Infinity),
-  az: (a, b) => a.title.localeCompare(b.title, 'ru'),
+  az: (a, b) => a.title.localeCompare(b.title, LOCALE),
 };
 
 /* ------------------------------ Состояние -------------------------------- */
@@ -122,7 +147,7 @@ function cardHtml(item, index) {
           <span class="cover__no">${no}</span>
           <span class="cover__cat">${esc(item.category.short)}</span>
           ${item.badge ? `<span class="cover__badge">${esc(item.badge)}</span>` : ''}
-          ${glyphSvg(item.glyph)}
+          ${item.glyphSvg || glyphSvg(item.glyph)}
           <span class="${markClass}">${esc(mark)}</span>
         </div>
         <div class="card__body">
@@ -135,7 +160,7 @@ function cardHtml(item, index) {
           </p>
           ${item.desc ? `<p class="card__desc">${esc(item.desc)}</p>` : ''}
         </div>
-        <span class="card__go" aria-hidden="true"><span>Открыть сайт</span>${ARROW}</span>
+        <span class="card__go" aria-hidden="true"><span>${esc(t('cardOpen'))}</span>${ARROW}</span>
       </a>
     </li>`;
 }
@@ -143,7 +168,7 @@ function cardHtml(item, index) {
 function renderChips() {
   const all = `
     <button class="chip" type="button" data-cat="all" aria-pressed="false">
-      Все <span class="chip__n">${items.length}</span>
+      ${esc(t('chipAll'))} <span class="chip__n">${items.length}</span>
     </button>`;
 
   const rest = CATEGORIES.map((category) => {
@@ -151,8 +176,8 @@ function renderChips() {
     const dot = `<i class="chip__dot" style="--dot:${esc(category.color)}" aria-hidden="true"></i>`;
     if (!n) {
       return `
-        <button class="chip" type="button" disabled title="Раздел готовится">
-          ${dot}${esc(category.label)} <span class="chip__n">скоро</span>
+        <button class="chip" type="button" disabled title="${esc(t('chipSoon'))}">
+          ${dot}${esc(category.label)} <span class="chip__n">${esc(t('chipSoonShort'))}</span>
         </button>`;
     }
     return `
@@ -202,15 +227,15 @@ function render({ animate = true } = {}) {
 
   if (n === 0) {
     const category = categoryById.get(state.category);
-    const where = category ? ` в разделе «${category.label}»` : '';
+    const where = category ? fmt(t('inSection'), { label: category.label }) : '';
     el.emptyText.textContent = state.query.trim()
-      ? `По запросу «${state.query.trim()}»${where} ничего не нашлось. Попробуйте другое слово — название, год или место.`
-      : 'В этом разделе пока пусто.';
+      ? fmt(t('emptyQuery'), { q: state.query.trim(), where })
+      : t('emptyCategory');
   }
 
   el.count.textContent = filtered
-    ? `Найдено ${n} из ${total}`
-    : `${total} ${plural(total, ['материал', 'материала', 'материалов'])}`;
+    ? fmt(t('countFound'), { n, total })
+    : `${total} ${plural(total, t('itemWords'))}`;
 
   $$('.chip[data-cat]', el.chips).forEach((chip) => {
     chip.setAttribute('aria-pressed', String(chip.dataset.cat === state.category));
@@ -256,7 +281,7 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   el.themeToggle.setAttribute(
     'aria-label',
-    theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'
+    theme === 'dark' ? t('themeToLight') : t('themeToDark')
   );
   document
     .querySelector('meta[name="theme-color"]')
@@ -342,9 +367,9 @@ function fillStats() {
   const latest = items[items.length - 1];
 
   $('#statItems').textContent = String(items.length);
-  $('#statItemsLabel').textContent = plural(items.length, ['материал', 'материала', 'материалов']);
+  $('#statItemsLabel').textContent = plural(items.length, t('itemWords'));
   $('#statSections').textContent = String(sections);
-  $('#statSectionsLabel').textContent = plural(sections, ['раздел', 'раздела', 'разделов']);
+  $('#statSectionsLabel').textContent = plural(sections, t('statSectionsLabel'));
   $('#statLatest').textContent = latest ? latest.title : '—';
   $('#year').textContent = String(new Date().getFullYear());
 }

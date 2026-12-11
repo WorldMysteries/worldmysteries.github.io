@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://untoldarchive.com/</loc>
-    <lastmod>2026-11-17</lastmod>
+    <lastmod>2026-12-11</lastmod>
   </url>
   <url>
     <loc>https://untoldarchive.com/de/</loc>
@@ -83,5 +83,29 @@
   <url>
     <loc>https://untoldarchive.com/zodiac-website-en/</loc>
     <lastmod>2026-11-17</lastmod>
+  </url>
+  <url>
+    <loc>https://untoldarchive.com/about/</loc>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://untoldarchive.com/contact/</loc>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://untoldarchive.com/privacy/</loc>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://untoldarchive.com/cookies/</loc>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://untoldarchive.com/terms/</loc>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://untoldarchive.com/advertise/</loc>
+    <lastmod>2026-12-11</lastmod>
   </url>
 </urlset>

@@ -98,7 +98,7 @@
     var counter = $('#messageCounter');
     var deskSelect = $('#contactDesk');
 
-    // Предвыбор стола: /contact/?topic=advertising и т.п.
+    // Предвыбор стола: /contact-form/?topic=advertising и т.п.
     var params = new URLSearchParams(window.location.search);
     var topic = (params.get('topic') || params.get('desk') || '').toLowerCase();
     var topicMap = {
